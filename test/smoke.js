@@ -15,9 +15,12 @@ strict.equal(
 );
 
 const require = createRequire(import.meta.url);
-for (const file of ["schema.graphql", "schema.json"]) {
+for (const [subpath, file] of [
+  ["graphql", "schema.graphql"],
+  ["json", "schema.json"],
+]) {
   const expected = new URL(`../${file}`, import.meta.url);
-  const specifier = `@octokit/graphql-schema/${file}`;
+  const specifier = `@octokit/graphql-schema/${subpath}`;
   strict.equal(import.meta.resolve(specifier), expected.href);
   strict.equal(require.resolve(specifier), fileURLToPath(expected));
   strict.ok(existsSync(expected));

@@ -12,7 +12,7 @@
     "lint:fix": "prettier --write '{bin,lib,test}/**/*.{js,ts}' *.md package.json",
     "test": "node test",
     "validate:ts": "tsc --noEmit --noImplicitAny test/typescript-validate.ts",
-    "postvalidate:ts": "attw --pack . --ignore-rules cjs-resolves-to-esm --exclude-entrypoints ./schema.graphql",
+    "postvalidate:ts": "attw --pack . --ignore-rules cjs-resolves-to-esm --exclude-entrypoints ./graphql ./json",
     "posttest": "npm run -s lint",
     "download": "node bin/download.js",
     "generate-typescript": "graphql-codegen",
@@ -80,7 +80,7 @@
       "types": "./index.d.ts",
       "import": "./index.js"
     },
-    "./schema.graphql": "./schema.graphql",
-    "./schema.json": "./schema.json"
+    "./graphql": "./schema.graphql",
+    "./json": "./schema.json"
   }
 }

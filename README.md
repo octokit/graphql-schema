@@ -35,13 +35,13 @@ You can also resolve the schema files directly, for example in GraphQL Code Gene
 import type { CodegenConfig } from "@graphql-codegen/cli";
 
 const config: CodegenConfig = {
-  schema: import.meta.resolve("@octokit/graphql-schema/schema.graphql"),
+  schema: import.meta.resolve("@octokit/graphql-schema/graphql"),
 };
 
 export default config;
 ```
 
-The JSON schema is available at `@octokit/graphql-schema/schema.json`.
+The JSON schema is available at `@octokit/graphql-schema/json`.
 
 ### Schema as Types
 
