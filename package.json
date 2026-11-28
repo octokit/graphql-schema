@@ -79,6 +79,8 @@
     ".": {
       "types": "./index.d.ts",
       "import": "./index.js"
-    }
+    },
+    "./schema.graphql": "./schema.graphql",
+    "./schema.json": "./schema.json"
   }
 }
