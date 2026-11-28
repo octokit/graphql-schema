@@ -3,6 +3,7 @@ name: Update graphql-codegen
   push:
     branches:
       - dependabot/npm_and_yarn/graphql-codegen/*
+      - renovate/*graphql-codegen-monorepo
 jobs:
   update_graphql-codegen:
     runs-on: ubuntu-latest
