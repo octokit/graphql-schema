@@ -29,6 +29,20 @@ schema.json; // JSON version
 schema.idl; // IDL version
 ```
 
+You can also resolve the schema files directly, for example in GraphQL Code Generator:
+
+```ts
+import type { CodegenConfig } from "@graphql-codegen/cli";
+
+const config: CodegenConfig = {
+  schema: import.meta.resolve("@octokit/graphql-schema/graphql"),
+};
+
+export default config;
+```
+
+The JSON schema is available at `@octokit/graphql-schema/json`.
+
 ### Schema as Types
 
 ```ts
