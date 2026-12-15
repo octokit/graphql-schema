@@ -7834,18 +7834,21 @@ export type EnterpriseBillingInfo = {
    */
   assetPacks: Scalars['Int']['output'];
   /**
-   * The bandwidth quota in GB for all organizations owned by the enterprise. May return 0 while deprecation in progress.
-   * @deprecated Quotas based on LFS data packs have been removed. May return 0.
+   * The bandwidth quota in GB for all organizations owned by the enterprise.
+   * Quotas based on LFS data packs have been removed. Always returns 0.
+   * @deprecated Quotas based on LFS data packs have been removed. Always returns 0.
    */
   bandwidthQuota: Scalars['Float']['output'];
   /**
-   * The bandwidth usage in GB for all organizations owned by the enterprise. May return 0 while deprecation in progress.
-   * @deprecated LFS bandwidth usage is now reported through the REST API. May return 0.
+   * The bandwidth usage in GB for all organizations owned by the enterprise. LFS
+   * bandwidth usage is now reported through the REST API. Always returns 0.
+   * @deprecated LFS bandwidth usage is now reported through the REST API. Always returns 0.
    */
   bandwidthUsage: Scalars['Float']['output'];
   /**
-   * The bandwidth usage as a percentage of the bandwidth quota. May return 0 while deprecation in progress.
-   * @deprecated Quotas based on LFS data packs have been removed. May return 0.
+   * The bandwidth usage as a percentage of the bandwidth quota. Quotas based on
+   * LFS data packs have been removed. Always returns 0.
+   * @deprecated Quotas based on LFS data packs have been removed. Always returns 0.
    */
   bandwidthUsagePercentage: Scalars['Int']['output'];
   /** The storage quota in GB for all organizations owned by the enterprise. */

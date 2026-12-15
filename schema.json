@@ -37847,7 +37847,7 @@
           },
           {
             "name": "bandwidthQuota",
-            "description": "The bandwidth quota in GB for all organizations owned by the enterprise. May return 0 while deprecation in progress.",
+            "description": "The bandwidth quota in GB for all organizations owned by the enterprise. Quotas based on LFS data packs have been removed. Always returns 0.",
             "args": [],
             "type": {
               "kind": "NON_NULL",
@@ -37859,11 +37859,11 @@
               }
             },
             "isDeprecated": true,
-            "deprecationReason": "Quotas based on LFS data packs have been removed. May return 0."
+            "deprecationReason": "Quotas based on LFS data packs have been removed. Always returns 0."
           },
           {
             "name": "bandwidthUsage",
-            "description": "The bandwidth usage in GB for all organizations owned by the enterprise. May return 0 while deprecation in progress.",
+            "description": "The bandwidth usage in GB for all organizations owned by the enterprise. LFS bandwidth usage is now reported through the REST API. Always returns 0.",
             "args": [],
             "type": {
               "kind": "NON_NULL",
@@ -37875,11 +37875,11 @@
               }
             },
             "isDeprecated": true,
-            "deprecationReason": "LFS bandwidth usage is now reported through the REST API. May return 0."
+            "deprecationReason": "LFS bandwidth usage is now reported through the REST API. Always returns 0."
           },
           {
             "name": "bandwidthUsagePercentage",
-            "description": "The bandwidth usage as a percentage of the bandwidth quota. May return 0 while deprecation in progress.",
+            "description": "The bandwidth usage as a percentage of the bandwidth quota. Quotas based on LFS data packs have been removed. Always returns 0.",
             "args": [],
             "type": {
               "kind": "NON_NULL",
@@ -37891,7 +37891,7 @@
               }
             },
             "isDeprecated": true,
-            "deprecationReason": "Quotas based on LFS data packs have been removed. May return 0."
+            "deprecationReason": "Quotas based on LFS data packs have been removed. Always returns 0."
           },
           {
             "name": "storageQuota",

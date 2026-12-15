@@ -1902,6 +1902,31 @@ type ArchiveRepositoryPayload {
 }
 
 """
+Represents an 'archived' event on a given pull request.
+"""
+type ArchivedEvent implements Node {
+  """
+  Identifies the actor who performed the event.
+  """
+  actor: Actor
+
+  """
+  Identifies the date and time when the object was created.
+  """
+  createdAt: DateTime!
+
+  """
+  The Node ID of the ArchivedEvent object
+  """
+  id: ID!
+
+  """
+  PullRequest referenced by event.
+  """
+  pullRequest: PullRequest
+}
+
+"""
 An object that can have users assigned to it.
 """
 interface Assignable {
@@ -5070,10 +5095,11 @@ The object which triggered a `ClosedEvent`.
 union Closer = Commit | ProjectV2 | PullRequest
 
 """
-Enforce minimum line coverage thresholds on pull requests. This rule evaluates
-uploaded coverage data but does not wait for coverage uploads. To ensure
-coverage is evaluated before merging, make each status check associated with a
-coverage upload a required status check.
+Block pull request merges when line coverage is below a minimum or drops more
+than an allowed amount compared to the default branch. This rule doesn't wait
+for coverage uploads: if no coverage data exists for the latest commit, the
+merge isn't blocked. To make sure coverage is evaluated, make the status checks
+that upload coverage required. Changes must be merged through a pull request.
 """
 type CodeCoverageParameters {
   """
@@ -5091,10 +5117,11 @@ type CodeCoverageParameters {
 }
 
 """
-Enforce minimum line coverage thresholds on pull requests. This rule evaluates
-uploaded coverage data but does not wait for coverage uploads. To ensure
-coverage is evaluated before merging, make each status check associated with a
-coverage upload a required status check.
+Block pull request merges when line coverage is below a minimum or drops more
+than an allowed amount compared to the default branch. This rule doesn't wait
+for coverage uploads: if no coverage data exists for the latest commit, the
+merge isn't blocked. To make sure coverage is evaluated, make the status checks
+that upload coverage required. Changes must be merged through a pull request.
 """
 input CodeCoverageParametersInput {
   """
@@ -5147,31 +5174,36 @@ type CodeOfConduct implements Node {
 }
 
 """
-Choose which severity levels of code quality results should block pull request
-merges. When configured, a code quality analysis must be done on the pull
-request before the changes can be merged.
+Choose which severity levels of code quality findings block pull request merges.
+When Code Quality is enabled, merges wait for analysis to finish, and findings
+at or above the selected severity must be fixed or dismissed. If Code Quality
+isn't enabled on the repository, this rule has no effect.
 """
 type CodeQualityParameters {
   """
-  The lowest severity level at which code quality reviews need to be resolved before commits can be merged.
+  The lowest severity of code quality findings that must be fixed or dismissed
+  before merging. "All" also includes findings without a severity.
   """
   severity: CodeQualitySeverity!
 }
 
 """
-Choose which severity levels of code quality results should block pull request
-merges. When configured, a code quality analysis must be done on the pull
-request before the changes can be merged.
+Choose which severity levels of code quality findings block pull request merges.
+When Code Quality is enabled, merges wait for analysis to finish, and findings
+at or above the selected severity must be fixed or dismissed. If Code Quality
+isn't enabled on the repository, this rule has no effect.
 """
 input CodeQualityParametersInput {
   """
-  The lowest severity level at which code quality reviews need to be resolved before commits can be merged.
+  The lowest severity of code quality findings that must be fixed or dismissed
+  before merging. "All" also includes findings without a severity.
   """
   severity: CodeQualitySeverity!
 }
 
 """
-The lowest severity level at which code quality reviews need to be resolved before commits can be merged.
+The lowest severity of code quality findings that must be fixed or dismissed
+before merging. "All" also includes findings without a severity.
 """
 enum CodeQualitySeverity {
   """
@@ -7866,6 +7898,11 @@ A validated source reported as contributing to a Copilot code review comment.
 """
 type CopilotCodeReviewSource {
   """
+  The opaque identifier for a contributing custom agent. Agents with the same display name can have different identifiers.
+  """
+  contributorId: String
+
+  """
   The kind of contributing source.
   """
   kind: CopilotCodeReviewSourceKind!
@@ -7881,12 +7918,27 @@ type CopilotCodeReviewSource {
   The validated repository-relative source path, if available. Commit OIDs are not exposed.
   """
   path: String
+
+  """
+  The display name of the plugin that supplied the custom agent, if known.
+  """
+  pluginName: String
+
+  """
+  Where the custom agent comes from, if known.
+  """
+  scope: CopilotCodeReviewSourceScope
 }
 
 """
 The kind of source reported as contributing to a Copilot code review comment.
 """
 enum CopilotCodeReviewSourceKind {
+  """
+  A custom agent.
+  """
+  CUSTOM_AGENT
+
   """
   Custom instructions.
   """
@@ -7901,6 +7953,31 @@ enum CopilotCodeReviewSourceKind {
   A skill.
   """
   SKILL
+}
+
+"""
+Where a contributing custom agent comes from.
+"""
+enum CopilotCodeReviewSourceScope {
+  """
+  An enterprise custom agent.
+  """
+  ENTERPRISE
+
+  """
+  An organization custom agent.
+  """
+  ORGANIZATION
+
+  """
+  A custom agent supplied by a plugin.
+  """
+  PLUGIN
+
+  """
+  A repository custom agent.
+  """
+  REPOSITORY
 }
 
 """
@@ -8846,8 +8923,7 @@ input CreateIssueInput {
   The Node ID of the planning status the issue starts in. It must be an open one
   listed in the owner's planningStatuses. If you don't have permission to set
   the status, it's ignored and the issue starts in Backlog. Issue statuses are
-  in public preview and subject to change. They're rolling out gradually, so
-  they might not be available in your repositories yet.
+  in public preview and subject to change.
   """
   statusId: ID
 
@@ -15003,19 +15079,22 @@ type EnterpriseBillingInfo {
   assetPacks: Int! @deprecated(reason: "LFS data packs have been removed. Always returns 0.")
 
   """
-  The bandwidth quota in GB for all organizations owned by the enterprise. May return 0 while deprecation in progress.
+  The bandwidth quota in GB for all organizations owned by the enterprise.
+  Quotas based on LFS data packs have been removed. Always returns 0.
   """
-  bandwidthQuota: Float! @deprecated(reason: "Quotas based on LFS data packs have been removed. May return 0.")
+  bandwidthQuota: Float! @deprecated(reason: "Quotas based on LFS data packs have been removed. Always returns 0.")
 
   """
-  The bandwidth usage in GB for all organizations owned by the enterprise. May return 0 while deprecation in progress.
+  The bandwidth usage in GB for all organizations owned by the enterprise. LFS
+  bandwidth usage is now reported through the REST API. Always returns 0.
   """
-  bandwidthUsage: Float! @deprecated(reason: "LFS bandwidth usage is now reported through the REST API. May return 0.")
+  bandwidthUsage: Float! @deprecated(reason: "LFS bandwidth usage is now reported through the REST API. Always returns 0.")
 
   """
-  The bandwidth usage as a percentage of the bandwidth quota. May return 0 while deprecation in progress.
+  The bandwidth usage as a percentage of the bandwidth quota. Quotas based on
+  LFS data packs have been removed. Always returns 0.
   """
-  bandwidthUsagePercentage: Int! @deprecated(reason: "Quotas based on LFS data packs have been removed. May return 0.")
+  bandwidthUsagePercentage: Int! @deprecated(reason: "Quotas based on LFS data packs have been removed. Always returns 0.")
 
   """
   The storage quota in GB for all organizations owned by the enterprise.
@@ -20891,10 +20970,7 @@ type Issue implements Assignable & Closable & Comment & Deletable & Labelable & 
   ): IssueStateReason
 
   """
-  The status of this issue, or null when it has none or issue statuses aren't
-  available in the repository. Issue statuses are in public preview and subject
-  to change. They're rolling out gradually, so they might not be available in
-  your repositories yet.
+  The status of this issue, or null when it has none. Issue statuses are in public preview and subject to change.
   """
   status: PlanningStatus
 
@@ -21174,9 +21250,7 @@ type Issue implements Assignable & Closable & Comment & Deletable & Labelable & 
   viewerCanSetMilestone: Boolean!
 
   """
-  Whether the viewer can set this issue's status. Issue statuses are in public
-  preview and subject to change. They're rolling out gradually, so they might
-  not be available in your repositories yet.
+  Whether the viewer can set this issue's status. Issue statuses are in public preview and subject to change.
   """
   viewerCanSetStatus: Boolean!
 
@@ -29026,8 +29100,7 @@ type Mutation {
 
   """
   Sets the status of an issue, closing or reopening it when the status calls for
-  it. Issue statuses are in public preview and subject to change. They're
-  rolling out gradually, so they might not be available in your repositories yet.
+  it. Issue statuses are in public preview and subject to change.
   """
   setIssueStatus(
     """
@@ -29045,6 +29118,21 @@ type Mutation {
     """
     input: SetOrganizationInteractionLimitInput!
   ): SetOrganizationInteractionLimitPayload
+
+  """
+  Sets the planning status of a pull request. For example, selecting a status in a closed
+  category closes an open pull request without merging it, while selecting a status in an
+  open category reopens a closed, unmerged pull request. These transitions require the
+  corresponding native permissions and must satisfy native pull request checks. Merged pull
+  requests accept only Done. Planning status changes do not change draft or ready-for-review
+  state. Planning statuses are in public preview and subject to change.
+  """
+  setPullRequestStatus(
+    """
+    Parameters for SetPullRequestStatus
+    """
+    input: SetPullRequestStatusInput!
+  ): SetPullRequestStatusPayload
 
   """
   Set repository custom property values for a repository.
@@ -34405,11 +34493,9 @@ type Organization implements Actor & MemberStatusable & Node & PackageOwner & Pr
   pinnedItemsRemaining: Int!
 
   """
-  The planning statuses issues in the organization's repositories can be in, or
-  null when issue statuses aren't available. Planning statuses are returned in
-  display order. Issue statuses are in public preview and subject to change.
-  They're rolling out gradually, so they might not be available in your
-  repositories yet.
+  The planning statuses issues in the organization's repositories can be in.
+  Planning statuses are returned in display order. Issue statuses are in public
+  preview and subject to change.
   """
   planningStatuses(
     """
@@ -37890,13 +37976,11 @@ enum PinnedIssueFieldOrderField {
 }
 
 """
-A planning status an issue can be in. Issue statuses are in public preview and
-subject to change. They're rolling out gradually, so they might not be available
-in your repositories yet.
+A planning status an issue or pull request can be in.
 """
 type PlanningStatus implements Node {
   """
-  The category of the planning status, which decides whether the issue is open or closed.
+  The category of the planning status, which decides whether the issue or pull request is open or closed.
   """
   category: PlanningStatusCategory!
 
@@ -37912,9 +37996,7 @@ type PlanningStatus implements Node {
 }
 
 """
-The category of a planning status, which decides whether the issue is open or
-closed. Issue statuses are in public preview and subject to change. They're
-rolling out gradually, so they might not be available in your repositories yet.
+The category of a planning status, which decides whether the issue or pull request is open or closed.
 """
 type PlanningStatusCategory {
   """
@@ -37929,12 +38011,12 @@ type PlanningStatusCategory {
   name: String!
 
   """
-  The state an issue in this category has.
+  The state an issue or pull request in this category has.
   """
   state: IssueState!
 
   """
-  The reason a closed issue in this category was closed, or null when the category is open.
+  The reason an issue or pull request in this category was closed, or null when the category is open.
   """
   stateReason: IssueStateReason
 }
@@ -42846,6 +42928,11 @@ type PullRequest implements Assignable & Closable & Comment & Labelable & Lockab
   includesCreatedEdit: Boolean!
 
   """
+  Indicates whether the pull request is archived.
+  """
+  isArchived: Boolean!
+
+  """
   The head and base repositories are different.
   """
   isCrossRepository: Boolean!
@@ -43049,6 +43136,12 @@ type PullRequest implements Assignable & Closable & Comment & Labelable & Lockab
   The permalink to the pull request.
   """
   permalink: URI!
+
+  """
+  The assigned planning status of this pull request, or null when it has none.
+  Planning statuses are in public preview and subject to change.
+  """
+  planningStatus: PlanningStatus
 
   """
   The commit that GitHub automatically generated to test if this pull request
@@ -43593,6 +43686,11 @@ type PullRequest implements Assignable & Closable & Comment & Labelable & Lockab
   Indicates if the object can be reopened by the viewer.
   """
   viewerCanReopen: Boolean!
+
+  """
+  Whether the viewer can set this pull request's planning status.
+  """
+  viewerCanSetPlanningStatus: Boolean!
 
   """
   Check if the viewer is able to change their subscription status for the repository.
@@ -45526,7 +45624,7 @@ type PullRequestTimelineItemEdge {
 """
 An item in a pull request timeline
 """
-union PullRequestTimelineItems = AddedToMergeQueueEvent | AddedToProjectEvent | AddedToProjectV2Event | AddedToStackEvent | AssignedEvent | AutoMergeDisabledEvent | AutoMergeEnabledEvent | AutoRebaseEnabledEvent | AutoSquashEnabledEvent | AutomaticBaseChangeFailedEvent | AutomaticBaseChangeSucceededEvent | BaseRefChangedEvent | BaseRefDeletedEvent | BaseRefForcePushedEvent | BlockedByAddedEvent | BlockedByRemovedEvent | BlockingAddedEvent | BlockingRemovedEvent | ClosedEvent | CommentDeletedEvent | ConnectedEvent | ConvertToDraftEvent | ConvertedFromDraftEvent | ConvertedNoteToIssueEvent | ConvertedToDiscussionEvent | CrossReferencedEvent | DemilestonedEvent | DeployedEvent | DeploymentEnvironmentChangedEvent | DisconnectedEvent | HeadRefDeletedEvent | HeadRefForcePushedEvent | HeadRefRestoredEvent | IssueComment | IssueCommentPinnedEvent | IssueCommentUnpinnedEvent | IssueFieldAddedEvent | IssueFieldChangedEvent | IssueFieldRemovedEvent | IssueTypeAddedEvent | IssueTypeChangedEvent | IssueTypeRemovedEvent | LabeledEvent | LockedEvent | MarkedAsDuplicateEvent | MentionedEvent | MergedEvent | MilestonedEvent | MovedColumnsInProjectEvent | ParentIssueAddedEvent | ParentIssueRemovedEvent | PinnedEvent | ProjectV2ItemStatusChangedEvent | PullRequestCommit | PullRequestCommitCommentThread | PullRequestReview | PullRequestReviewThread | PullRequestRevisionMarker | ReadyForReviewEvent | ReferencedEvent | RemovedFromMergeQueueEvent | RemovedFromProjectEvent | RemovedFromProjectV2Event | RemovedFromStackEvent | RenamedTitleEvent | ReopenedEvent | ReviewDismissedEvent | ReviewRequestRemovedEvent | ReviewRequestedEvent | SubIssueAddedEvent | SubIssueRemovedEvent | SubscribedEvent | TransferredEvent | UnassignedEvent | UnlabeledEvent | UnlockedEvent | UnmarkedAsDuplicateEvent | UnpinnedEvent | UnsubscribedEvent | UserBlockedEvent
+union PullRequestTimelineItems = AddedToMergeQueueEvent | AddedToProjectEvent | AddedToProjectV2Event | AddedToStackEvent | ArchivedEvent | AssignedEvent | AutoMergeDisabledEvent | AutoMergeEnabledEvent | AutoRebaseEnabledEvent | AutoSquashEnabledEvent | AutomaticBaseChangeFailedEvent | AutomaticBaseChangeSucceededEvent | BaseRefChangedEvent | BaseRefDeletedEvent | BaseRefForcePushedEvent | BlockedByAddedEvent | BlockedByRemovedEvent | BlockingAddedEvent | BlockingRemovedEvent | ClosedEvent | CommentDeletedEvent | ConnectedEvent | ConvertToDraftEvent | ConvertedFromDraftEvent | ConvertedNoteToIssueEvent | ConvertedToDiscussionEvent | CrossReferencedEvent | DemilestonedEvent | DeployedEvent | DeploymentEnvironmentChangedEvent | DisconnectedEvent | HeadRefDeletedEvent | HeadRefForcePushedEvent | HeadRefRestoredEvent | IssueComment | IssueCommentPinnedEvent | IssueCommentUnpinnedEvent | IssueFieldAddedEvent | IssueFieldChangedEvent | IssueFieldRemovedEvent | IssueTypeAddedEvent | IssueTypeChangedEvent | IssueTypeRemovedEvent | LabeledEvent | LockedEvent | MarkedAsDuplicateEvent | MentionedEvent | MergedEvent | MilestonedEvent | MovedColumnsInProjectEvent | ParentIssueAddedEvent | ParentIssueRemovedEvent | PinnedEvent | ProjectV2ItemStatusChangedEvent | PullRequestCommit | PullRequestCommitCommentThread | PullRequestReview | PullRequestReviewThread | PullRequestRevisionMarker | ReadyForReviewEvent | ReferencedEvent | RemovedFromMergeQueueEvent | RemovedFromProjectEvent | RemovedFromProjectV2Event | RemovedFromStackEvent | RenamedTitleEvent | ReopenedEvent | ReviewDismissedEvent | ReviewRequestRemovedEvent | ReviewRequestedEvent | SubIssueAddedEvent | SubIssueRemovedEvent | SubscribedEvent | TransferredEvent | UnarchivedEvent | UnassignedEvent | UnlabeledEvent | UnlockedEvent | UnmarkedAsDuplicateEvent | UnpinnedEvent | UnsubscribedEvent | UserBlockedEvent
 
 """
 The connection type for PullRequestTimelineItems.
@@ -52662,11 +52760,9 @@ type Repository implements Node & PackageOwner & ProjectOwner & ProjectV2Recent 
   planFeatures: RepositoryPlanFeatures!
 
   """
-  The planning statuses issues in this repository can be in, or null when issue
-  statuses aren't available for this repository or viewer. Planning statuses are
-  returned in display order. Issue statuses are in public preview and subject to
-  change. They're rolling out gradually, so they might not be available in your
-  repositories yet.
+  The planning statuses issues in this repository can be in. Planning statuses
+  are returned in display order. Issue statuses are in public preview and
+  subject to change.
   """
   planningStatuses(
     """
@@ -55148,17 +55244,19 @@ enum RepositoryRuleType {
   BRANCH_NAME_PATTERN
 
   """
-  Enforce minimum line coverage thresholds on pull requests. This rule evaluates
-  uploaded coverage data but does not wait for coverage uploads. To ensure
-  coverage is evaluated before merging, make each status check associated with a
-  coverage upload a required status check.
+  Block pull request merges when line coverage is below a minimum or drops more
+  than an allowed amount compared to the default branch. This rule doesn't wait
+  for coverage uploads: if no coverage data exists for the latest commit, the
+  merge isn't blocked. To make sure coverage is evaluated, make the status
+  checks that upload coverage required. Changes must be merged through a pull request.
   """
   CODE_COVERAGE
 
   """
-  Choose which severity levels of code quality results should block pull request
-  merges. When configured, a code quality analysis must be done on the pull
-  request before the changes can be merged.
+  Choose which severity levels of code quality findings block pull request
+  merges. When Code Quality is enabled, merges wait for analysis to finish, and
+  findings at or above the selected severity must be fixed or dismissed. If Code
+  Quality isn't enabled on the repository, this rule has no effect.
   """
   CODE_QUALITY
 
@@ -58440,6 +58538,41 @@ type SetOrganizationInteractionLimitPayload {
   The organization that the interaction limit was set for.
   """
   organization: Organization
+}
+
+"""
+Autogenerated input type of SetPullRequestStatus
+"""
+input SetPullRequestStatusInput {
+  """
+  A unique identifier for the client performing the mutation.
+  """
+  clientMutationId: String
+
+  """
+  The ID of the pull request to update.
+  """
+  pullRequestId: ID!
+
+  """
+  The ID of the planning status to set.
+  """
+  statusId: ID!
+}
+
+"""
+Autogenerated return type of SetPullRequestStatus.
+"""
+type SetPullRequestStatusPayload {
+  """
+  A unique identifier for the client performing the mutation.
+  """
+  clientMutationId: String
+
+  """
+  The updated pull request.
+  """
+  pullRequest: PullRequest
 }
 
 """
@@ -64874,6 +65007,31 @@ type UnarchiveRepositoryPayload {
 }
 
 """
+Represents an 'unarchived' event on a given pull request.
+"""
+type UnarchivedEvent implements Node {
+  """
+  Identifies the actor who performed the event.
+  """
+  actor: Actor
+
+  """
+  Identifies the date and time when the object was created.
+  """
+  createdAt: DateTime!
+
+  """
+  The Node ID of the UnarchivedEvent object
+  """
+  id: ID!
+
+  """
+  PullRequest referenced by event.
+  """
+  pullRequest: PullRequest
+}
+
+"""
 Represents an 'unassigned' event on any assignable object.
 """
 type UnassignedEvent implements Node {
@@ -67164,8 +67322,7 @@ input UpdateIssueInput {
   planning status closes the issue, `stateInput.rationale` is used as the close
   rationale, and a Duplicate planning status takes the issue it duplicates from
   `stateInput.duplicateIssueId`. The issue's status can't be cleared. Issue
-  statuses are in public preview and subject to change. They're rolling out
-  gradually, so they might not be available in your repositories yet.
+  statuses are in public preview and subject to change.
   """
   statusId: ID
 
@@ -69858,11 +70015,9 @@ type User implements Actor & Agentic & Node & PackageOwner & ProfileOwner & Proj
   pinnedItemsRemaining: Int!
 
   """
-  The planning statuses issues in the user's repositories can be in, or null
-  when issue statuses aren't available. Planning statuses are returned in
-  display order. Issue statuses are in public preview and subject to change.
-  They're rolling out gradually, so they might not be available in your
-  repositories yet.
+  The planning statuses issues in the user's repositories can be in. Planning
+  statuses are returned in display order. Issue statuses are in public preview
+  and subject to change.
   """
   planningStatuses(
     """
@@ -72139,4 +72294,4 @@ scalar X509Certificate
 
 scalar _Any
 
-union _Entity = AddedToMergeQueueEvent | AddedToProjectEvent | AddedToProjectV2Event | AddedToStackEvent | App | AssignedEvent | AutoMergeDisabledEvent | AutoMergeEnabledEvent | AutoRebaseEnabledEvent | AutoSquashEnabledEvent | AutomaticBaseChangeFailedEvent | AutomaticBaseChangeSucceededEvent | BaseRefChangedEvent | BaseRefDeletedEvent | BaseRefForcePushedEvent | Blob | BlockedByAddedEvent | BlockedByRemovedEvent | BlockingAddedEvent | BlockingRemovedEvent | Bot | BranchProtectionRule | BypassForcePushAllowance | BypassPullRequestAllowance | CWE | CheckRun | CheckSuite | ClosedEvent | CodeOfConduct | CommentDeletedEvent | Commit | CommitComment | CommitCommentThread | Comparison | ConnectedEvent | ConvertToDraftEvent | ConvertedFromDraftEvent | ConvertedNoteToIssueEvent | ConvertedToDiscussionEvent | CrossReferencedEvent | DemilestonedEvent | DependencyGraphManifest | DeployKey | DeployedEvent | Deployment | DeploymentEnvironmentChangedEvent | DeploymentReview | DeploymentStatus | DisconnectedEvent | Discussion | DiscussionCategory | DiscussionComment | DiscussionPoll | DiscussionPollOption | DraftIssue | Enterprise | EnterpriseAdministratorInvitation | EnterpriseIdentityProvider | EnterpriseMemberInvitation | EnterpriseRepositoryInfo | EnterpriseServerInstallation | EnterpriseServerUserAccount | EnterpriseServerUserAccountEmail | EnterpriseServerUserAccountsUpload | EnterpriseTeam | EnterpriseUserAccount | Environment | ExternalIdentity | Gist | GistComment | HeadRefDeletedEvent | HeadRefForcePushedEvent | HeadRefRestoredEvent | IpAllowListEntry | Issue | IssueComment | IssueCommentPinnedEvent | IssueCommentUnpinnedEvent | IssueFieldAddedEvent | IssueFieldChangedEvent | IssueFieldDate | IssueFieldDateValue | IssueFieldMultiSelect | IssueFieldMultiSelectValue | IssueFieldNumber | IssueFieldNumberValue | IssueFieldRemovedEvent | IssueFieldSingleSelect | IssueFieldSingleSelectOption | IssueFieldSingleSelectValue | IssueFieldText | IssueFieldTextValue | IssueType | IssueTypeAddedEvent | IssueTypeChangedEvent | IssueTypeRemovedEvent | Label | LabeledEvent | Language | License | LinkedBranch | LockedEvent | Mannequin | MarkedAsDuplicateEvent | MarketplaceCategory | MarketplaceListing | MemberFeatureRequestNotification | MembersCanDeleteReposClearAuditEntry | MembersCanDeleteReposDisableAuditEntry | MembersCanDeleteReposEnableAuditEntry | MentionedEvent | MergeQueue | MergeQueueEntry | MergedEvent | MigrationSource | Milestone | MilestonedEvent | MovedColumnsInProjectEvent | OIDCProvider | OauthApplicationCreateAuditEntry | OrgAddBillingManagerAuditEntry | OrgAddMemberAuditEntry | OrgBlockUserAuditEntry | OrgConfigDisableCollaboratorsOnlyAuditEntry | OrgConfigEnableCollaboratorsOnlyAuditEntry | OrgCreateAuditEntry | OrgDisableOauthAppRestrictionsAuditEntry | OrgDisableSamlAuditEntry | OrgDisableTwoFactorRequirementAuditEntry | OrgEnableOauthAppRestrictionsAuditEntry | OrgEnableSamlAuditEntry | OrgEnableTwoFactorRequirementAuditEntry | OrgInviteMemberAuditEntry | OrgInviteToBusinessAuditEntry | OrgOauthAppAccessApprovedAuditEntry | OrgOauthAppAccessBlockedAuditEntry | OrgOauthAppAccessDeniedAuditEntry | OrgOauthAppAccessRequestedAuditEntry | OrgOauthAppAccessUnblockedAuditEntry | OrgRemoveBillingManagerAuditEntry | OrgRemoveMemberAuditEntry | OrgRemoveOutsideCollaboratorAuditEntry | OrgRestoreMemberAuditEntry | OrgUnblockUserAuditEntry | OrgUpdateDefaultRepositoryPermissionAuditEntry | OrgUpdateMemberAuditEntry | OrgUpdateMemberRepositoryCreationPermissionAuditEntry | OrgUpdateMemberRepositoryInvitationPermissionAuditEntry | Organization | OrganizationIdentityProvider | OrganizationInvitation | Package | PackageFile | PackageTag | PackageVersion | ParentIssueAddedEvent | ParentIssueRemovedEvent | PendingAssigneeSuggestion | PendingCloseSuggestion | PendingFieldSuggestion | PendingLabelSuggestion | PendingTypeSuggestion | PinnedDiscussion | PinnedEnvironment | PinnedEvent | PinnedIssue | PinnedIssueComment | PlanningStatus | PrivateRepositoryForkingDisableAuditEntry | PrivateRepositoryForkingEnableAuditEntry | Project | ProjectCard | ProjectColumn | ProjectV2 | ProjectV2Field | ProjectV2Item | ProjectV2ItemFieldDateValue | ProjectV2ItemFieldIterationValue | ProjectV2ItemFieldMultiSelectValue | ProjectV2ItemFieldNumberValue | ProjectV2ItemFieldSingleSelectValue | ProjectV2ItemFieldTextValue | ProjectV2ItemStatusChangedEvent | ProjectV2IterationField | ProjectV2MultiSelectField | ProjectV2SingleSelectField | ProjectV2StatusUpdate | ProjectV2View | ProjectV2Workflow | PublicKey | PullRequest | PullRequestCommit | PullRequestCommitCommentThread | PullRequestReview | PullRequestReviewComment | PullRequestReviewThread | PullRequestStack | PullRequestStackEntry | PullRequestThread | Push | PushAllowance | Query | Reaction | ReadyForReviewEvent | Ref | ReferencedEvent | Release | ReleaseAsset | RemovedFromMergeQueueEvent | RemovedFromProjectEvent | RemovedFromProjectV2Event | RemovedFromStackEvent | RenamedTitleEvent | ReopenedEvent | RepoAccessAuditEntry | RepoAddMemberAuditEntry | RepoAddTopicAuditEntry | RepoArchivedAuditEntry | RepoChangeMergeSettingAuditEntry | RepoConfigDisableAnonymousGitAccessAuditEntry | RepoConfigDisableCollaboratorsOnlyAuditEntry | RepoConfigDisableContributorsOnlyAuditEntry | RepoConfigDisableSockpuppetDisallowedAuditEntry | RepoConfigEnableAnonymousGitAccessAuditEntry | RepoConfigEnableCollaboratorsOnlyAuditEntry | RepoConfigEnableContributorsOnlyAuditEntry | RepoConfigEnableSockpuppetDisallowedAuditEntry | RepoConfigLockAnonymousGitAccessAuditEntry | RepoConfigUnlockAnonymousGitAccessAuditEntry | RepoCreateAuditEntry | RepoDestroyAuditEntry | RepoRemoveMemberAuditEntry | RepoRemoveTopicAuditEntry | Repository | RepositoryCustomProperty | RepositoryInvitation | RepositoryMigration | RepositoryRule | RepositoryRuleset | RepositoryRulesetBypassActor | RepositoryTopic | RepositoryVisibilityChangeDisableAuditEntry | RepositoryVisibilityChangeEnableAuditEntry | RepositoryVulnerabilityAlert | ReviewDismissalAllowance | ReviewDismissedEvent | ReviewRequest | ReviewRequestRemovedEvent | ReviewRequestedEvent | SavedReply | SecurityAdvisory | SponsorsActivity | SponsorsListing | SponsorsListingFeaturedItem | SponsorsTier | Sponsorship | SponsorshipNewsletter | Status | StatusCheckRollup | StatusContext | SubIssueAddedEvent | SubIssueRemovedEvent | SubscribedEvent | Team | TeamAddMemberAuditEntry | TeamAddRepositoryAuditEntry | TeamChangeParentTeamAuditEntry | TeamRemoveMemberAuditEntry | TeamRemoveRepositoryAuditEntry | Topic | TransferredEvent | Tree | UnassignedEvent | UnlabeledEvent | UnlockedEvent | UnmarkedAsDuplicateEvent | UnpinnedEvent | UnsubscribedEvent | User | UserBlockedEvent | UserContentEdit | UserList | UserNamespaceRepository | UserStatus | VerifiableDomain | Workflow | WorkflowRun | WorkflowRunFile
+union _Entity = AddedToMergeQueueEvent | AddedToProjectEvent | AddedToProjectV2Event | AddedToStackEvent | App | ArchivedEvent | AssignedEvent | AutoMergeDisabledEvent | AutoMergeEnabledEvent | AutoRebaseEnabledEvent | AutoSquashEnabledEvent | AutomaticBaseChangeFailedEvent | AutomaticBaseChangeSucceededEvent | BaseRefChangedEvent | BaseRefDeletedEvent | BaseRefForcePushedEvent | Blob | BlockedByAddedEvent | BlockedByRemovedEvent | BlockingAddedEvent | BlockingRemovedEvent | Bot | BranchProtectionRule | BypassForcePushAllowance | BypassPullRequestAllowance | CWE | CheckRun | CheckSuite | ClosedEvent | CodeOfConduct | CommentDeletedEvent | Commit | CommitComment | CommitCommentThread | Comparison | ConnectedEvent | ConvertToDraftEvent | ConvertedFromDraftEvent | ConvertedNoteToIssueEvent | ConvertedToDiscussionEvent | CrossReferencedEvent | DemilestonedEvent | DependencyGraphManifest | DeployKey | DeployedEvent | Deployment | DeploymentEnvironmentChangedEvent | DeploymentReview | DeploymentStatus | DisconnectedEvent | Discussion | DiscussionCategory | DiscussionComment | DiscussionPoll | DiscussionPollOption | DraftIssue | Enterprise | EnterpriseAdministratorInvitation | EnterpriseIdentityProvider | EnterpriseMemberInvitation | EnterpriseRepositoryInfo | EnterpriseServerInstallation | EnterpriseServerUserAccount | EnterpriseServerUserAccountEmail | EnterpriseServerUserAccountsUpload | EnterpriseTeam | EnterpriseUserAccount | Environment | ExternalIdentity | Gist | GistComment | HeadRefDeletedEvent | HeadRefForcePushedEvent | HeadRefRestoredEvent | IpAllowListEntry | Issue | IssueComment | IssueCommentPinnedEvent | IssueCommentUnpinnedEvent | IssueFieldAddedEvent | IssueFieldChangedEvent | IssueFieldDate | IssueFieldDateValue | IssueFieldMultiSelect | IssueFieldMultiSelectValue | IssueFieldNumber | IssueFieldNumberValue | IssueFieldRemovedEvent | IssueFieldSingleSelect | IssueFieldSingleSelectOption | IssueFieldSingleSelectValue | IssueFieldText | IssueFieldTextValue | IssueType | IssueTypeAddedEvent | IssueTypeChangedEvent | IssueTypeRemovedEvent | Label | LabeledEvent | Language | License | LinkedBranch | LockedEvent | Mannequin | MarkedAsDuplicateEvent | MarketplaceCategory | MarketplaceListing | MemberFeatureRequestNotification | MembersCanDeleteReposClearAuditEntry | MembersCanDeleteReposDisableAuditEntry | MembersCanDeleteReposEnableAuditEntry | MentionedEvent | MergeQueue | MergeQueueEntry | MergedEvent | MigrationSource | Milestone | MilestonedEvent | MovedColumnsInProjectEvent | OIDCProvider | OauthApplicationCreateAuditEntry | OrgAddBillingManagerAuditEntry | OrgAddMemberAuditEntry | OrgBlockUserAuditEntry | OrgConfigDisableCollaboratorsOnlyAuditEntry | OrgConfigEnableCollaboratorsOnlyAuditEntry | OrgCreateAuditEntry | OrgDisableOauthAppRestrictionsAuditEntry | OrgDisableSamlAuditEntry | OrgDisableTwoFactorRequirementAuditEntry | OrgEnableOauthAppRestrictionsAuditEntry | OrgEnableSamlAuditEntry | OrgEnableTwoFactorRequirementAuditEntry | OrgInviteMemberAuditEntry | OrgInviteToBusinessAuditEntry | OrgOauthAppAccessApprovedAuditEntry | OrgOauthAppAccessBlockedAuditEntry | OrgOauthAppAccessDeniedAuditEntry | OrgOauthAppAccessRequestedAuditEntry | OrgOauthAppAccessUnblockedAuditEntry | OrgRemoveBillingManagerAuditEntry | OrgRemoveMemberAuditEntry | OrgRemoveOutsideCollaboratorAuditEntry | OrgRestoreMemberAuditEntry | OrgUnblockUserAuditEntry | OrgUpdateDefaultRepositoryPermissionAuditEntry | OrgUpdateMemberAuditEntry | OrgUpdateMemberRepositoryCreationPermissionAuditEntry | OrgUpdateMemberRepositoryInvitationPermissionAuditEntry | Organization | OrganizationIdentityProvider | OrganizationInvitation | Package | PackageFile | PackageTag | PackageVersion | ParentIssueAddedEvent | ParentIssueRemovedEvent | PendingAssigneeSuggestion | PendingCloseSuggestion | PendingFieldSuggestion | PendingLabelSuggestion | PendingTypeSuggestion | PinnedDiscussion | PinnedEnvironment | PinnedEvent | PinnedIssue | PinnedIssueComment | PlanningStatus | PrivateRepositoryForkingDisableAuditEntry | PrivateRepositoryForkingEnableAuditEntry | Project | ProjectCard | ProjectColumn | ProjectV2 | ProjectV2Field | ProjectV2Item | ProjectV2ItemFieldDateValue | ProjectV2ItemFieldIterationValue | ProjectV2ItemFieldMultiSelectValue | ProjectV2ItemFieldNumberValue | ProjectV2ItemFieldSingleSelectValue | ProjectV2ItemFieldTextValue | ProjectV2ItemStatusChangedEvent | ProjectV2IterationField | ProjectV2MultiSelectField | ProjectV2SingleSelectField | ProjectV2StatusUpdate | ProjectV2View | ProjectV2Workflow | PublicKey | PullRequest | PullRequestCommit | PullRequestCommitCommentThread | PullRequestReview | PullRequestReviewComment | PullRequestReviewThread | PullRequestStack | PullRequestStackEntry | PullRequestThread | Push | PushAllowance | Query | Reaction | ReadyForReviewEvent | Ref | ReferencedEvent | Release | ReleaseAsset | RemovedFromMergeQueueEvent | RemovedFromProjectEvent | RemovedFromProjectV2Event | RemovedFromStackEvent | RenamedTitleEvent | ReopenedEvent | RepoAccessAuditEntry | RepoAddMemberAuditEntry | RepoAddTopicAuditEntry | RepoArchivedAuditEntry | RepoChangeMergeSettingAuditEntry | RepoConfigDisableAnonymousGitAccessAuditEntry | RepoConfigDisableCollaboratorsOnlyAuditEntry | RepoConfigDisableContributorsOnlyAuditEntry | RepoConfigDisableSockpuppetDisallowedAuditEntry | RepoConfigEnableAnonymousGitAccessAuditEntry | RepoConfigEnableCollaboratorsOnlyAuditEntry | RepoConfigEnableContributorsOnlyAuditEntry | RepoConfigEnableSockpuppetDisallowedAuditEntry | RepoConfigLockAnonymousGitAccessAuditEntry | RepoConfigUnlockAnonymousGitAccessAuditEntry | RepoCreateAuditEntry | RepoDestroyAuditEntry | RepoRemoveMemberAuditEntry | RepoRemoveTopicAuditEntry | Repository | RepositoryCustomProperty | RepositoryInvitation | RepositoryMigration | RepositoryRule | RepositoryRuleset | RepositoryRulesetBypassActor | RepositoryTopic | RepositoryVisibilityChangeDisableAuditEntry | RepositoryVisibilityChangeEnableAuditEntry | RepositoryVulnerabilityAlert | ReviewDismissalAllowance | ReviewDismissedEvent | ReviewRequest | ReviewRequestRemovedEvent | ReviewRequestedEvent | SavedReply | SecurityAdvisory | SponsorsActivity | SponsorsListing | SponsorsListingFeaturedItem | SponsorsTier | Sponsorship | SponsorshipNewsletter | Status | StatusCheckRollup | StatusContext | SubIssueAddedEvent | SubIssueRemovedEvent | SubscribedEvent | Team | TeamAddMemberAuditEntry | TeamAddRepositoryAuditEntry | TeamChangeParentTeamAuditEntry | TeamRemoveMemberAuditEntry | TeamRemoveRepositoryAuditEntry | Topic | TransferredEvent | Tree | UnarchivedEvent | UnassignedEvent | UnlabeledEvent | UnlockedEvent | UnmarkedAsDuplicateEvent | UnpinnedEvent | UnsubscribedEvent | User | UserBlockedEvent | UserContentEdit | UserList | UserNamespaceRepository | UserStatus | VerifiableDomain | Workflow | WorkflowRun | WorkflowRunFile
